@@ -545,22 +545,7 @@ class ndmatrix(NumbaBase):
         self.signature = signature
         super().__init__(func, **kwargs)
 
-    def __call__(
-        self,
-        a: np.ndarray,
-        axis: int | tuple[int, ...] | None = None,
-        **kwargs,
-    ):
-        if axis is None:
-            axis = -1
-
-        if isinstance(axis, tuple):
-            if len(axis) != 1:
-                raise ValueError(
-                    f"Matrix function requires exactly one axis, got {len(axis)}"
-                )
-            axis = axis[0]
-
+    def __call__(self, a: np.ndarray, **kwargs):
         # Require at least 2D input
         if a.ndim == 1:
             raise ValueError(
@@ -568,17 +553,10 @@ class ndmatrix(NumbaBase):
                 "For 1D arrays, use nanvar for variance calculations."
             )
 
-        # Move the correlation axis to the last position
-        a = np.moveaxis(a, axis, -1)
-
+        # Convention: input arrays are (..., vars, obs)
+        # We explicitly map the core dims to the last two axes of the input and output
         gufunc = self.gufunc(target=self.target)
-        # axes specifies which axes contain the core dimensions
-        # For our signature "(n,m)->(n,n)":
-        # - Input has 2 core dims: second-to-last (n) and last (m)
-        # - Output has 2 core dims: last two dimensions (n,n)
         result = gufunc(a, axes=[(-2, -1), (-2, -1)], **kwargs)
-
-        # Return result as-is, let numba handle the output shape
         return result
 
     @cache
@@ -614,7 +592,6 @@ class ndmovematrix(NumbaBase):
         a: np.ndarray,
         window: int,
         min_count: int | None = None,
-        axis: int = -1,
         **kwargs,
     ):
         a = np.asarray(a)
@@ -627,15 +604,20 @@ class ndmovematrix(NumbaBase):
         elif min_count < 0:
             raise ValueError(f"min_count must be positive: {min_count}")
 
-        # Move the axis to the last position for the gufunc
-        a = np.moveaxis(a, axis, -1)
-
-        # Check window size
-        if not 0 < window <= a.shape[-1]:
+        # Convention: input arrays are (..., obs, vars)
+        # Validate window against the obs axis (penultimate)
+        if not 0 < window <= a.shape[-2]:
             raise ValueError(f"window not in valid range: {window}")
 
         gufunc = self.gufunc(target=self.target)
-        return gufunc(a, window, min_count, **kwargs)
+        # Explicitly map core dims for inputs and outputs: (obs, vars) -> (obs, vars, vars)
+        return gufunc(
+            a,
+            window,
+            min_count,
+            axes=[(-2, -1), (), (), (-3, -2, -1)],
+            **kwargs,
+        )
 
     @cache
     def gufunc(self, *, target):
@@ -876,7 +858,6 @@ class ndmoveexpmatrix(NumbaBase):
         a: np.ndarray,
         alpha: float | np.ndarray,
         min_weight: float = 0,
-        axis: int = -1,
         **kwargs,
     ):
         a = np.asarray(a)
@@ -884,16 +865,20 @@ class ndmoveexpmatrix(NumbaBase):
         if a.ndim < 2:
             raise ValueError(f"{self.func.__name__} requires at least a 2D array.")
 
-        # Move the axis to the last position for the gufunc
-        a = np.moveaxis(a, axis, -1)
-
-        # Handle alpha parameter similar to ndmoveexp
+        # Convention: input arrays are (..., obs, vars)
+        # Alpha applies along the obs axis (penultimate axis).
         if not isinstance(alpha, np.ndarray):
-            alpha = np.broadcast_to(alpha, a.shape[-1])  # type: ignore[assignment,unused-ignore]
+            alpha = np.broadcast_to(alpha, a.shape[-2])  # type: ignore[assignment,unused-ignore]
 
         gufunc = self.gufunc(target=self.target)
         with np.errstate(invalid="ignore", divide="ignore"):
-            return gufunc(a, alpha, min_weight, **kwargs)
+            return gufunc(
+                a,
+                alpha,
+                min_weight,
+                axes=[(-2, -1), (-1,), (), (-3, -2, -1)],
+                **kwargs,
+            )
 
     @cache
     def gufunc(self, *, target):

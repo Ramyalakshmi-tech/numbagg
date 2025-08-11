@@ -19,7 +19,7 @@ __all__ = [
             (float32[:, :], int64, int64, float32[:, :, :]),
             (float64[:, :], int64, int64, float64[:, :, :]),
         ],
-        "(n,m),(),()->(m,n,n)",
+        "(n,m),(),()->(n,m,m)",
     )
 )
 def move_nancorrmatrix(a, window, min_count, out):
@@ -28,8 +28,9 @@ def move_nancorrmatrix(a, window, min_count, out):
 
     For 2D input, correlates variables (rows) across observations (columns in the window).
     """
-    n_vars = a.shape[0]
-    n_obs = a.shape[1]
+    # Convention: input a has shape (obs, vars)
+    n_obs = a.shape[0]
+    n_vars = a.shape[1]
     min_count = max(min_count, 1)
 
     # Initialize running statistics
@@ -45,7 +46,7 @@ def move_nancorrmatrix(a, window, min_count, out):
         # Remove old values when window slides
         if t >= window:
             for i in range(n_vars):
-                old_val = a[i, t - window]
+                old_val = a[t - window, i]
                 if not np.isnan(old_val):
                     sums[i] -= old_val
                     sums_sq[i] -= old_val * old_val
@@ -53,14 +54,14 @@ def move_nancorrmatrix(a, window, min_count, out):
 
                     # Update pairwise products
                     for j in range(n_vars):
-                        old_val_j = a[j, t - window]
+                        old_val_j = a[t - window, j]
                         if not np.isnan(old_val_j):
                             prods[i, j] -= old_val * old_val_j
                             pair_counts[i, j] -= 1
 
         # Add new values
         for i in range(n_vars):
-            new_val = a[i, t]
+            new_val = a[t, i]
             if not np.isnan(new_val):
                 sums[i] += new_val
                 sums_sq[i] += new_val * new_val
@@ -68,7 +69,7 @@ def move_nancorrmatrix(a, window, min_count, out):
 
                 # Update pairwise products
                 for j in range(n_vars):
-                    new_val_j = a[j, t]
+                    new_val_j = a[t, j]
                     if not np.isnan(new_val_j):
                         prods[i, j] += new_val * new_val_j
                         pair_counts[i, j] += 1
@@ -108,7 +109,7 @@ def move_nancorrmatrix(a, window, min_count, out):
             (float32[:, :], int64, int64, float32[:, :, :]),
             (float64[:, :], int64, int64, float64[:, :, :]),
         ],
-        "(n,m),(),()->(m,n,n)",
+        "(n,m),(),()->(n,m,m)",
     )
 )
 def move_nancovmatrix(a, window, min_count, out):
@@ -117,8 +118,9 @@ def move_nancovmatrix(a, window, min_count, out):
 
     For 2D input, computes covariance between variables (rows) across observations (columns in the window).
     """
-    n_vars = a.shape[0]
-    n_obs = a.shape[1]
+    # Convention: input a has shape (obs, vars)
+    n_obs = a.shape[0]
+    n_vars = a.shape[1]
     min_count = max(min_count, 1)
 
     # Initialize running statistics
@@ -133,28 +135,28 @@ def move_nancovmatrix(a, window, min_count, out):
         # Remove old values when window slides
         if t >= window:
             for i in range(n_vars):
-                old_val = a[i, t - window]
+                old_val = a[t - window, i]
                 if not np.isnan(old_val):
                     sums[i] -= old_val
                     counts[i] -= 1
 
                     # Update pairwise products
                     for j in range(n_vars):
-                        old_val_j = a[j, t - window]
+                        old_val_j = a[t - window, j]
                         if not np.isnan(old_val_j):
                             prods[i, j] -= old_val * old_val_j
                             pair_counts[i, j] -= 1
 
         # Add new values
         for i in range(n_vars):
-            new_val = a[i, t]
+            new_val = a[t, i]
             if not np.isnan(new_val):
                 sums[i] += new_val
                 counts[i] += 1
 
                 # Update pairwise products
                 for j in range(n_vars):
-                    new_val_j = a[j, t]
+                    new_val_j = a[t, j]
                     if not np.isnan(new_val_j):
                         prods[i, j] += new_val * new_val_j
                         pair_counts[i, j] += 1
@@ -181,7 +183,7 @@ def move_nancovmatrix(a, window, min_count, out):
             (float32[:, :], float32[:], float32, float32[:, :, :]),
             (float64[:, :], float64[:], float64, float64[:, :, :]),
         ],
-        "(n,m),(m),()->(m,n,n)",
+        "(n,m),(n),()->(n,m,m)",
     )
 )
 def move_exp_nancorrmatrix(a, alpha, min_weight, out):
@@ -190,8 +192,9 @@ def move_exp_nancorrmatrix(a, alpha, min_weight, out):
 
     For 2D input, correlates variables (rows) across observations (columns) with exponential decay.
     """
-    n_vars = a.shape[0]
-    n_obs = a.shape[1]
+    # Convention: input a has shape (obs, vars)
+    n_obs = a.shape[0]
+    n_vars = a.shape[1]
 
     # Initialize pairwise statistics - each (i,j) pair tracks its own statistics
     # This is necessary for consistency with non-matrix exponential functions
@@ -235,8 +238,8 @@ def move_exp_nancorrmatrix(a, alpha, min_weight, out):
         # Add new values - track pairwise statistics for consistency
         for i in range(n_vars):
             for j in range(n_vars):
-                new_val_i = a[i, t]
-                new_val_j = a[j, t]
+                new_val_i = a[t, i]
+                new_val_j = a[t, j]
 
                 # Only update if BOTH values are non-NaN (consistent with non-matrix functions)
                 if not (np.isnan(new_val_i) or np.isnan(new_val_j)):
@@ -294,7 +297,7 @@ def move_exp_nancorrmatrix(a, alpha, min_weight, out):
             (float32[:, :], float32[:], float32, float32[:, :, :]),
             (float64[:, :], float64[:], float64, float64[:, :, :]),
         ],
-        "(n,m),(m),()->(m,n,n)",
+        "(n,m),(n),()->(n,m,m)",
     )
 )
 def move_exp_nancovmatrix(a, alpha, min_weight, out):
@@ -303,8 +306,9 @@ def move_exp_nancovmatrix(a, alpha, min_weight, out):
 
     For 2D input, computes covariance between variables (rows) across observations (columns) with exponential decay.
     """
-    n_vars = a.shape[0]
-    n_obs = a.shape[1]
+    # Convention: input a has shape (obs, vars)
+    n_obs = a.shape[0]
+    n_vars = a.shape[1]
 
     # Initialize pairwise statistics - each (i,j) pair tracks its own statistics
     # This is necessary for consistency with non-matrix exponential functions
@@ -340,8 +344,8 @@ def move_exp_nancovmatrix(a, alpha, min_weight, out):
         # Add new values - track pairwise statistics for consistency
         for i in range(n_vars):
             for j in range(n_vars):
-                new_val_i = a[i, t]
-                new_val_j = a[j, t]
+                new_val_i = a[t, i]
+                new_val_j = a[t, j]
 
                 # Only update if BOTH values are non-NaN (consistent with non-matrix functions)
                 if not (np.isnan(new_val_i) or np.isnan(new_val_j)):
