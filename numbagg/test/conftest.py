@@ -104,10 +104,8 @@ def pandas_move_2_array_setup(func, a, window=20, min_count=None):
 
 
 def pandas_matrix_setup(a):
-    """Setup for matrix functions (corr/cov) that need transposed DataFrame."""
-    # Transpose so variables are columns (pandas expects this)
-    df = pd.DataFrame(a.T)
-    return df
+    """Setup for matrix functions (corr/cov)."""
+    return pd.DataFrame(a)
 
 
 def pandas_static_corrmatrix(a):
@@ -481,14 +479,14 @@ COMPARISONS: dict[Callable, dict[str, Callable]] = {
     #     ),
     # ),
     nancorrmatrix: dict(
-        numbagg=lambda a, axis=-1: partial(nancorrmatrix, a, axis=axis),
+        numbagg=lambda a: partial(nancorrmatrix, a),
         pandas=pandas_static_corrmatrix,
-        numpy=lambda a: lambda: np.corrcoef(a),
+        numpy=lambda a: lambda: np.corrcoef(a, rowvar=False),
     ),
     nancovmatrix: dict(
-        numbagg=lambda a, axis=-1: partial(nancovmatrix, a, axis=axis),
+        numbagg=lambda a: partial(nancovmatrix, a),
         pandas=pandas_static_covmatrix,
-        numpy=lambda a: lambda: np.cov(a),
+        numpy=lambda a: lambda: np.cov(a, rowvar=False),
     ),
     move_nancorrmatrix: dict(
         numbagg=lambda a, window=20, **kwargs: partial(

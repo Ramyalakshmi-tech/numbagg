@@ -46,15 +46,15 @@ def test_benchmark_main(benchmark, func, func_callable, shape):
     ]:
         # For matrix functions, the output size is proportional to n^2 where n is the second-to-last dimension
         if len(shape) >= 2:
-            n_vars = shape[-2]
+            n_vars = shape[-2] if not func.__name__.startswith("move_") else shape[-1]
             if n_vars > 100 or np.prod(shape) > 1_000_000:
                 pytest.skip(
                     f"Skipping matrix function benchmark for large array (would create {n_vars}×{n_vars} matrix)"
                 )
         # For moving matrix functions, also consider the time dimension
         if func.__name__.startswith("move_") and len(shape) >= 2:
-            n_vars = shape[-2]
-            n_time = shape[-1]
+            n_vars = shape[-1]
+            n_time = shape[-2]
             # Output is n_time × n_vars × n_vars, so be conservative
             if n_vars > 50 or n_time * n_vars * n_vars > 10_000_000:
                 pytest.skip(
