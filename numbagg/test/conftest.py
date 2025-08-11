@@ -6,10 +6,26 @@ import warnings
 from functools import cache, partial
 from typing import Callable
 
-import bottleneck as bn
+try:
+    import bottleneck as bn
+    _HAS_BN = True
+except Exception:  # bottleneck is optional in tests
+    bn = None  # type: ignore[assignment]
+    _HAS_BN = False
 import numpy as np
 import pandas as pd
 import pytest
+
+if not _HAS_BN:
+    def _bn_unavailable(*args, **kwargs):
+        raise RuntimeError("bottleneck is not installed")
+
+    class _BNStub:
+        nansum = nanargmax = nanargmin = nanmax = nanmean = nanmin = nanstd = nanvar = (
+            anynan
+        ) = allnan = move_mean = move_std = move_sum = move_var = push = _bn_unavailable
+
+    bn = _BNStub()  # type: ignore[assignment]
 
 from .. import (
     allnan,
@@ -481,18 +497,18 @@ COMPARISONS: dict[Callable, dict[str, Callable]] = {
     #     ),
     # ),
     nancorrmatrix: dict(
-        numbagg=lambda a, axis=-1: partial(nancorrmatrix, a, axis=axis),
+        numbagg=lambda a: partial(nancorrmatrix, a),
         pandas=pandas_static_corrmatrix,
         numpy=lambda a: lambda: np.corrcoef(a),
     ),
     nancovmatrix: dict(
-        numbagg=lambda a, axis=-1: partial(nancovmatrix, a, axis=axis),
+        numbagg=lambda a: partial(nancovmatrix, a),
         pandas=pandas_static_covmatrix,
         numpy=lambda a: lambda: np.cov(a),
     ),
     move_nancorrmatrix: dict(
         numbagg=lambda a, window=20, **kwargs: partial(
-            move_nancorrmatrix, a, window=window, **kwargs
+            move_nancorrmatrix, np.swapaxes(a, -1, -2), window=window, **kwargs
         ),
         pandas=lambda a, window=20, **kwargs: pandas_rolling_corrmatrix(
             a, window=window, min_count=kwargs.get("min_count", None)
@@ -500,13 +516,17 @@ COMPARISONS: dict[Callable, dict[str, Callable]] = {
     ),
     move_nancovmatrix: dict(
         numbagg=lambda a, window=20, **kwargs: partial(
-            move_nancovmatrix, a, window=window, **kwargs
+            move_nancovmatrix, np.swapaxes(a, -1, -2), window=window, **kwargs
         ),
         pandas=lambda a, window=20, **kwargs: pandas_rolling_covmatrix(
             a, window=window, min_count=kwargs.get("min_count", None)
         ),
     ),
 }
+
+if not _HAS_BN:
+    for comp in COMPARISONS.values():
+        comp.pop("bottleneck", None)
 
 
 @pytest.fixture(params=["numbagg"], scope="module")

@@ -12,7 +12,7 @@ class TestMoveExpMatrixAdvanced:
     def test_positive_semidefinite_covariance(self):
         """Test that covariance matrices are positive semi-definite."""
         np.random.seed(42)
-        data = np.random.randn(4, 50)
+        data = np.random.randn(50, 4)
 
         result = move_exp_nancovmatrix(data, alpha=0.3)
 
@@ -30,7 +30,7 @@ class TestMoveExpMatrixAdvanced:
     def test_correlation_matrix_properties(self):
         """Test mathematical properties of correlation matrices."""
         np.random.seed(123)
-        data = np.random.randn(3, 30)
+        data = np.random.randn(30, 3)
 
         result = move_exp_nancorrmatrix(data, alpha=0.4)
 
@@ -57,8 +57,8 @@ class TestMoveExpMatrixAdvanced:
         """Test behavior with alpha values very close to 0 and 1."""
         # Use data that's not perfectly correlated to see differences
         np.random.seed(42)
-        data = np.random.randn(2, 20)
-        data[1] = 0.7 * data[0] + 0.5 * np.random.randn(20)  # Partial correlation
+        data = np.random.randn(20, 2)
+        data[:, 1] = 0.7 * data[:, 0] + 0.5 * np.random.randn(20)
 
         # Test with alpha very close to 0 (almost no decay)
         result_low = move_exp_nancorrmatrix(data, alpha=1e-6)
@@ -77,7 +77,7 @@ class TestMoveExpMatrixAdvanced:
     def test_constant_time_series(self):
         """Test behavior with constant time series (zero variance)."""
         # Create constant data
-        data = np.array([[5, 5, 5, 5], [3, 3, 3, 3]], dtype=np.float64)
+        data = np.array([[5, 5, 5, 5], [3, 3, 3, 3]], dtype=np.float64).T
 
         corr_result = move_exp_nancorrmatrix(data, alpha=0.5)
         cov_result = move_exp_nancovmatrix(data, alpha=0.5)
@@ -112,7 +112,7 @@ class TestMoveExpMatrixAdvanced:
             n_obs
         )  # Slightly larger noise for detectability
 
-        data = np.array([a1, a2])
+        data = np.column_stack([a1, a2])
 
         corr_result = move_exp_nancorrmatrix(data, alpha=0.3)
         cov_result = move_exp_nancovmatrix(data, alpha=0.3)
@@ -134,7 +134,7 @@ class TestMoveExpMatrixAdvanced:
         # Create scenario where bias correction might be problematic
         data = np.array(
             [[1, np.nan, np.nan, 2], [3, np.nan, np.nan, 4]], dtype=np.float64
-        )
+        ).T
 
         # Very low alpha means slow weight accumulation
         result = move_exp_nancovmatrix(data, alpha=0.01, min_weight=0.001)
@@ -152,7 +152,7 @@ class TestMoveExpMatrixAdvanced:
 
     def test_different_dtypes(self):
         """Test consistency between float32 and float64."""
-        data_f64 = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64)
+        data_f64 = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64).T
         data_f32 = data_f64.astype(np.float32)
 
         alpha = 0.5
@@ -166,9 +166,9 @@ class TestMoveExpMatrixAdvanced:
     def test_sparse_valid_data(self):
         """Test with very sparse non-NaN observations."""
         # Create data where only every 5th observation is valid
-        data = np.full((2, 20), np.nan, dtype=np.float64)
-        data[0, ::5] = [1, 2, 3, 4]  # Only positions 0, 5, 10, 15
-        data[1, ::5] = [2, 4, 6, 8]
+        data = np.full((20, 2), np.nan, dtype=np.float64)
+        data[::5, 0] = [1, 2, 3, 4]
+        data[::5, 1] = [2, 4, 6, 8]
 
         result = move_exp_nancorrmatrix(data, alpha=0.3, min_weight=0.1)
 
@@ -187,14 +187,13 @@ class TestMoveExpMatrixAdvanced:
         np.random.seed(789)
 
         # First regime: positive correlation
-        regime1 = np.random.randn(2, 25)
-        regime1[1] = 0.8 * regime1[0] + 0.6 * np.random.randn(25)
+        regime1 = np.random.randn(25, 2)
+        regime1[:, 1] = 0.8 * regime1[:, 0] + 0.6 * np.random.randn(25)
 
-        # Second regime: negative correlation
-        regime2 = np.random.randn(2, 25)
-        regime2[1] = -0.8 * regime2[0] + 0.6 * np.random.randn(25)
+        regime2 = np.random.randn(25, 2)
+        regime2[:, 1] = -0.8 * regime2[:, 0] + 0.6 * np.random.randn(25)
 
-        data = np.concatenate([regime1, regime2], axis=1)
+        data = np.concatenate([regime1, regime2], axis=0)
 
         # Test with high alpha (should adapt quickly to regime change)
         result_high = move_exp_nancorrmatrix(data, alpha=0.9)
@@ -206,7 +205,7 @@ class TestMoveExpMatrixAdvanced:
         # Compare how close each gets to the true second regime correlation
 
         # Compute what the second regime correlation should be approximately
-        regime2_corr = np.corrcoef(regime2)[0, 1]
+        regime2_corr = np.corrcoef(regime2.T)[0, 1]
 
         # High alpha should be closer to the true second regime correlation
         final_high = result_high[-1, 0, 1]
@@ -223,10 +222,10 @@ class TestMoveExpMatrixAdvanced:
     def test_large_matrix_size(self):
         """Test with moderately large matrix to check scalability."""
         np.random.seed(999)
-        n_vars = 10  # 10x10 matrix
+        n_vars = 10
         n_obs = 50
 
-        data = np.random.randn(n_vars, n_obs)
+        data = np.random.randn(n_obs, n_vars)
 
         result = move_exp_nancorrmatrix(data, alpha=0.3)
 
@@ -240,8 +239,12 @@ class TestMoveExpMatrixAdvanced:
 
     def test_memory_layout_sensitivity(self):
         """Test that function works with different memory layouts."""
-        data_c = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64, order="C")
-        data_f = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64, order="F")
+        data_c = np.array(
+            [[1, 2], [2, 4], [3, 6], [4, 8]], dtype=np.float64, order="C"
+        )
+        data_f = np.array(
+            [[1, 2], [2, 4], [3, 6], [4, 8]], dtype=np.float64, order="F"
+        )
 
         result_c = move_exp_nancorrmatrix(data_c, alpha=0.5)
         result_f = move_exp_nancorrmatrix(data_f, alpha=0.5)

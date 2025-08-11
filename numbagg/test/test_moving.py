@@ -134,14 +134,11 @@ def test_move_matrix_pandas_min_count_simple(func_name, window, min_count):
 @pytest.mark.parametrize("min_count", [1, 3, 5, 10])
 def test_move_matrix_min_count(array, window, min_count):
     """Test that matrix functions handle min_count correctly."""
-    # Test correlation matrix
-    result_corr = move_nancorrmatrix(array, window=window, min_count=min_count)
+    array_t = np.swapaxes(array, -1, -2)
+    result_corr = move_nancorrmatrix(array_t, window=window, min_count=min_count)
+    result_cov = move_nancovmatrix(array_t, window=window, min_count=min_count)
 
-    # Test covariance matrix
-    result_cov = move_nancovmatrix(array, window=window, min_count=min_count)
-
-    # Check that results are NaN where we don't have enough observations
-    n_obs = array.shape[-1]
+    n_obs = array_t.shape[-2]
 
     for t in range(n_obs):
         window_size = min(t + 1, window)

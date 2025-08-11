@@ -19,7 +19,7 @@ class TestMoveExpMatrixFunctions:
     )
     def test_simple_matrix(self, func, expected_diag):
         """Test simple 2x2 matrix calculation with exponential decay."""
-        data = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64)
+        data = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64).T
         alpha = 0.5
         result = func(data, alpha=alpha)
 
@@ -50,7 +50,7 @@ class TestMoveExpMatrixFunctions:
         """Test with NaN values."""
         data = np.array(
             [[1, 2, np.nan, 4], [2, 4, 6, np.nan], [np.nan, 1, 2, 3]], dtype=np.float64
-        )
+        ).T
         alpha = 0.3
         result = func(data, alpha=alpha)
 
@@ -63,7 +63,7 @@ class TestMoveExpMatrixFunctions:
     @pytest.mark.parametrize("func", [move_exp_nancorrmatrix, move_exp_nancovmatrix])
     def test_single_variable(self, func):
         """Test with single variable (1x1 matrix)."""
-        data = np.array([[1, 2, 3, 4]], dtype=np.float64)
+        data = np.array([[1, 2, 3, 4]], dtype=np.float64).T
         alpha = 0.4
         result = func(data, alpha=alpha)
 
@@ -87,7 +87,7 @@ class TestMoveExpMatrixFunctions:
     @pytest.mark.parametrize("func", [move_exp_nancorrmatrix, move_exp_nancovmatrix])
     def test_min_weight(self, func):
         """Test min_weight parameter."""
-        data = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64)
+        data = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64).T
         alpha = 0.1  # Low alpha means slow buildup of weight
 
         # High min_weight should produce more NaNs initially
@@ -102,7 +102,7 @@ class TestMoveExpMatrixFunctions:
     @pytest.mark.parametrize("func", [move_exp_nancorrmatrix, move_exp_nancovmatrix])
     def test_different_alphas(self, func):
         """Test behavior with different alpha values."""
-        data = np.array([[1, 2, 3, 4, 5], [1, 4, 9, 16, 25]], dtype=np.float64)
+        data = np.array([[1, 2, 3, 4, 5], [1, 4, 9, 16, 25]], dtype=np.float64).T
 
         # High alpha (fast decay) vs low alpha (slow decay)
         result_high = func(data, alpha=0.9)
@@ -118,8 +118,8 @@ class TestMoveExpMatrixFunctions:
         """Test that correlation values are properly bounded between -1 and 1."""
         # Create data with some negative correlation
         np.random.seed(42)
-        data = np.random.randn(3, 100)
-        data[1] = -data[0] + 0.1 * np.random.randn(100)  # Strong negative correlation
+        data = np.random.randn(100, 3)
+        data[:, 1] = -data[:, 0] + 0.1 * np.random.randn(100)
 
         result = move_exp_nancorrmatrix(data, alpha=0.5)
 
@@ -132,9 +132,9 @@ class TestMoveExpMatrixFunctions:
         """Test that older observations have less influence (exponential decay)."""
         # Create a dataset where values change over time
         np.random.seed(42)  # For reproducibility
-        early_data = np.random.randn(2, 20)
-        late_data = np.random.randn(2, 20) + 10  # Different mean
-        data = np.concatenate([early_data, late_data], axis=1)
+        early_data = np.random.randn(20, 2)
+        late_data = np.random.randn(20, 2) + 10
+        data = np.concatenate([early_data, late_data], axis=0)
 
         # With high alpha, recent values should dominate more than low alpha
         result_high = move_exp_nancovmatrix(data, alpha=0.9)
@@ -151,7 +151,7 @@ class TestMoveExpMatrixFunctions:
     @pytest.mark.parametrize("func", [move_exp_nancorrmatrix, move_exp_nancovmatrix])
     def test_array_alpha(self, func):
         """Test with alpha as an array rather than scalar."""
-        data = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64)
+        data = np.array([[1, 2, 3, 4], [2, 4, 6, 8]], dtype=np.float64).T
         alpha_array = np.array([0.1, 0.5, 0.9, 0.3])
 
         result = func(data, alpha=alpha_array)
@@ -165,7 +165,7 @@ class TestMoveExpMatrixFunctions:
 
     def test_all_nan_input(self):
         """Test behavior with all-NaN input."""
-        data = np.full((2, 4), np.nan, dtype=np.float64)
+        data = np.full((4, 2), np.nan, dtype=np.float64)
 
         result_corr = move_exp_nancorrmatrix(data, alpha=0.5)
         result_cov = move_exp_nancovmatrix(data, alpha=0.5)
@@ -179,7 +179,7 @@ class TestMoveExpMatrixFunctions:
         data = np.array(
             [[1.0, np.nan, np.nan, np.nan], [np.nan, 2.0, np.nan, np.nan]],
             dtype=np.float64,
-        )
+        ).T
 
         result_corr = move_exp_nancorrmatrix(data, alpha=0.5)
         result_cov = move_exp_nancovmatrix(data, alpha=0.5)

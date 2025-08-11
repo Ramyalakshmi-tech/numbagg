@@ -548,28 +548,14 @@ class ndmatrix(NumbaBase):
     def __call__(
         self,
         a: np.ndarray,
-        axis: int | tuple[int, ...] | None = None,
         **kwargs,
     ):
-        if axis is None:
-            axis = -1
-
-        if isinstance(axis, tuple):
-            if len(axis) != 1:
-                raise ValueError(
-                    f"Matrix function requires exactly one axis, got {len(axis)}"
-                )
-            axis = axis[0]
-
         # Require at least 2D input
         if a.ndim == 1:
             raise ValueError(
                 f"{self.func.__name__} requires at least a 2D array. "
                 "For 1D arrays, use nanvar for variance calculations."
             )
-
-        # Move the correlation axis to the last position
-        a = np.moveaxis(a, axis, -1)
 
         gufunc = self.gufunc(target=self.target)
         # axes specifies which axes contain the core dimensions
@@ -614,7 +600,6 @@ class ndmovematrix(NumbaBase):
         a: np.ndarray,
         window: int,
         min_count: int | None = None,
-        axis: int = -1,
         **kwargs,
     ):
         a = np.asarray(a)
@@ -627,11 +612,8 @@ class ndmovematrix(NumbaBase):
         elif min_count < 0:
             raise ValueError(f"min_count must be positive: {min_count}")
 
-        # Move the axis to the last position for the gufunc
-        a = np.moveaxis(a, axis, -1)
-
-        # Check window size
-        if not 0 < window <= a.shape[-1]:
+        # Check window size against observation axis (-2)
+        if not 0 < window <= a.shape[-2]:
             raise ValueError(f"window not in valid range: {window}")
 
         gufunc = self.gufunc(target=self.target)
@@ -876,7 +858,6 @@ class ndmoveexpmatrix(NumbaBase):
         a: np.ndarray,
         alpha: float | np.ndarray,
         min_weight: float = 0,
-        axis: int = -1,
         **kwargs,
     ):
         a = np.asarray(a)
@@ -884,12 +865,11 @@ class ndmoveexpmatrix(NumbaBase):
         if a.ndim < 2:
             raise ValueError(f"{self.func.__name__} requires at least a 2D array.")
 
-        # Move the axis to the last position for the gufunc
-        a = np.moveaxis(a, axis, -1)
-
         # Handle alpha parameter similar to ndmoveexp
         if not isinstance(alpha, np.ndarray):
-            alpha = np.broadcast_to(alpha, a.shape[-1])  # type: ignore[assignment,unused-ignore]
+            alpha = np.broadcast_to(
+                alpha, a.shape[-2]
+            )  # type: ignore[assignment,unused-ignore]
 
         gufunc = self.gufunc(target=self.target)
         with np.errstate(invalid="ignore", divide="ignore"):
