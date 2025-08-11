@@ -29,7 +29,7 @@ class TestMoveExpMatrixConsistency:
         cov_nonmatrix = move_exp_nancov(a1, a2, alpha=alpha)
 
         # Compute using matrix function
-        data_matrix = np.array([a1, a2])
+        data_matrix = np.column_stack([a1, a2])
         cov_matrix_result = move_exp_nancovmatrix(data_matrix, alpha=alpha)
 
         # Extract the off-diagonal element (covariance between a1 and a2)
@@ -57,7 +57,7 @@ class TestMoveExpMatrixConsistency:
         corr_nonmatrix = move_exp_nancorr(a1, a2, alpha=alpha)
 
         # Compute using matrix function
-        data_matrix = np.array([a1, a2])
+        data_matrix = np.column_stack([a1, a2])
         corr_matrix_result = move_exp_nancorrmatrix(data_matrix, alpha=alpha)
 
         # Extract the off-diagonal element (correlation between a1 and a2)
@@ -90,7 +90,7 @@ class TestMoveExpMatrixConsistency:
         cov_nonmatrix = move_exp_nancov(a1, a2, alpha=alpha)
 
         # Compute using matrix function
-        data_matrix = np.array([a1, a2])
+        data_matrix = np.column_stack([a1, a2])
         cov_matrix_result = move_exp_nancovmatrix(data_matrix, alpha=alpha)
         cov_from_matrix = cov_matrix_result[:, 0, 1]
 
@@ -116,7 +116,7 @@ class TestMoveExpMatrixConsistency:
         corr_nonmatrix = move_exp_nancorr(a1, a2, alpha=alpha)
 
         # Compute using matrix function
-        data_matrix = np.array([a1, a2])
+        data_matrix = np.column_stack([a1, a2])
         corr_matrix_result = move_exp_nancorrmatrix(data_matrix, alpha=alpha)
         corr_from_matrix = corr_matrix_result[:, 0, 1]
 
@@ -140,7 +140,7 @@ class TestMoveExpMatrixConsistency:
         corr_nonmatrix = move_exp_nancorr(a1, a2, alpha=alpha_array)
 
         # Compute using matrix functions
-        data_matrix = np.array([a1, a2])
+        data_matrix = np.column_stack([a1, a2])
         cov_matrix_result = move_exp_nancovmatrix(data_matrix, alpha=alpha_array)
         corr_matrix_result = move_exp_nancorrmatrix(data_matrix, alpha=alpha_array)
 
@@ -169,7 +169,7 @@ class TestMoveExpMatrixConsistency:
         corr_nonmatrix = move_exp_nancorr(a1, a2, alpha=alpha, min_weight=min_weight)
 
         # Compute using matrix functions
-        data_matrix = np.array([a1, a2])
+        data_matrix = np.column_stack([a1, a2])
         cov_matrix_result = move_exp_nancovmatrix(
             data_matrix, alpha=alpha, min_weight=min_weight
         )
@@ -200,7 +200,7 @@ class TestMoveExpMatrixConsistency:
         corr_nonmatrix = move_exp_nancorr(a1, a2, alpha=alpha)
 
         # Compute using matrix function
-        data_matrix = np.array([a1, a2])
+        data_matrix = np.column_stack([a1, a2])
         corr_matrix_result = move_exp_nancorrmatrix(data_matrix, alpha=alpha)
         corr_from_matrix = corr_matrix_result[:, 0, 1]
 
@@ -246,7 +246,7 @@ class TestMoveExpMatrixConsistency:
         pairs = [(a1, a2, 0, 1), (a1, a3, 0, 2), (a2, a3, 1, 2)]
 
         # Compute matrix result once
-        data_matrix = np.array([a1, a2, a3])
+        data_matrix = np.column_stack([a1, a2, a3])
         cov_matrix_result = move_exp_nancovmatrix(data_matrix, alpha=alpha)
         corr_matrix_result = move_exp_nancorrmatrix(data_matrix, alpha=alpha)
 
