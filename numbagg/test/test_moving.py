@@ -54,7 +54,7 @@ def test_move_pandas_comp(array, func, window, min_count):
 
 
 @pytest.mark.parametrize("func", [move_nancorrmatrix, move_nancovmatrix], indirect=True)
-@pytest.mark.parametrize("shape", [(5, 100)], indirect=True)
+@pytest.mark.parametrize("shape", [(100, 5)], indirect=True)
 @pytest.mark.parametrize("window", [10, 30])
 @pytest.mark.parametrize("min_count", [None, "window"])
 def test_move_matrix_pandas_comp(array, func, window, min_count):
@@ -75,8 +75,8 @@ def test_move_matrix_pandas_comp(array, func, window, min_count):
     pandas_result = pandas_callable()
 
     # Convert pandas MultiIndex DataFrame to 3D array for comparison
-    n_obs = array.shape[-1]
-    n_vars = array.shape[-2]
+    n_obs = array.shape[-2]
+    n_vars = array.shape[-1]
     expected_pandas = np.full((n_obs, n_vars, n_vars), np.nan)
 
     # Only include windows where we have at least min_count observations
@@ -100,7 +100,7 @@ def test_move_matrix_pandas_min_count_simple(func_name, window, min_count):
     """Test matrix functions against pandas with different min_count values."""
     # Create test array directly
     rs = np.random.RandomState(0)
-    array = rs.rand(4, 15)
+    array = rs.rand(15, 4)
 
     # Get the function
     func = (
@@ -118,8 +118,8 @@ def test_move_matrix_pandas_min_count_simple(func_name, window, min_count):
     pandas_result = pandas_callable()
 
     # Convert pandas MultiIndex DataFrame to 3D array
-    n_obs = array.shape[-1]
-    n_vars = array.shape[-2]
+    n_obs = array.shape[-2]
+    n_vars = array.shape[-1]
     expected_pandas = np.full((n_obs, n_vars, n_vars), np.nan)
 
     for t in range(n_obs):
@@ -129,7 +129,7 @@ def test_move_matrix_pandas_min_count_simple(func_name, window, min_count):
     assert_allclose(result, expected_pandas)
 
 
-@pytest.mark.parametrize("shape", [(5, 20)], indirect=True)
+@pytest.mark.parametrize("shape", [(20, 5)], indirect=True)
 @pytest.mark.parametrize("window", [5, 10])
 @pytest.mark.parametrize("min_count", [1, 3, 5, 10])
 def test_move_matrix_min_count(array, window, min_count):
@@ -141,7 +141,7 @@ def test_move_matrix_min_count(array, window, min_count):
     result_cov = move_nancovmatrix(array, window=window, min_count=min_count)
 
     # Check that results are NaN where we don't have enough observations
-    n_obs = array.shape[-1]
+    n_obs = array.shape[-2]
 
     for t in range(n_obs):
         window_size = min(t + 1, window)

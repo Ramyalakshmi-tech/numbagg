@@ -104,7 +104,9 @@ class TestMatrixFunctions:
     )
     def test_rolling_simple(self, move_func, static_func, window):
         """Test rolling functions with simple data."""
-        data = np.array([[1, 2, 3, 4, 5, 6], [2, 4, 6, 8, 10, 12]], dtype=np.float64)
+        data = np.array(
+            [[1, 2, 3, 4, 5, 6], [2, 4, 6, 8, 10, 12]], dtype=np.float64
+        ).T
         result = move_func(data, window=window, min_count=2)
 
         # Shape should be (n_obs, n_vars, n_vars)
@@ -128,13 +130,11 @@ class TestMatrixFunctions:
         np.random.seed(42)
         n_vars = 4
         n_obs = 20
-        data = np.random.randn(n_vars, n_obs)
+        data = np.random.randn(n_obs, n_vars)
 
-        # NumBagg result
         numbagg_result = move_func(data, window=window, min_count=window)
 
-        # Pandas result - need to transpose for pandas (wants observations as rows)
-        df = pd.DataFrame(data.T)
+        df = pd.DataFrame(data)
         if move_func == move_nancorrmatrix:
             pandas_result = df.rolling(window, min_periods=window).corr()
         else:
@@ -167,7 +167,7 @@ class TestMatrixFunctions:
         # Test float32
         data32 = np.random.randn(3, 10).astype(np.float32)
         if is_rolling:
-            result32 = func(data32, window=5, min_count=3)
+            result32 = func(data32.T, window=5, min_count=3)
         else:
             result32 = func(data32)
         assert result32.dtype == np.float32
@@ -175,7 +175,7 @@ class TestMatrixFunctions:
         # Test float64
         data64 = np.random.randn(3, 10).astype(np.float64)
         if is_rolling:
-            result64 = func(data64, window=5, min_count=3)
+            result64 = func(data64.T, window=5, min_count=3)
         else:
             result64 = func(data64)
         assert result64.dtype == np.float64
@@ -203,7 +203,7 @@ class TestMatrixFunctions:
     )
     def test_rolling_zero_variance_windows(self, move_func, expected_diag):
         """Test rolling windows with zero variance."""
-        data = np.array([[1, 1, 1, 2, 3, 4], [2, 2, 2, 3, 4, 5]], dtype=np.float64)
+        data = np.array([[1, 1, 1, 2, 3, 4], [2, 2, 2, 3, 4, 5]], dtype=np.float64).T
         result = move_func(data, window=3, min_count=2)
 
         # First full window has constant values
@@ -261,13 +261,13 @@ class TestMatrixFunctions:
         np.random.seed(42)
         window = 5
 
-        # 3D array: (2, 4, 20) -> output (2, 20, 4, 4)
-        data_3d = np.random.randn(2, 4, 20)
+        # 3D array: (2, 20, 4) -> output (2, 20, 4, 4)
+        data_3d = np.random.randn(2, 20, 4)
         result_3d = move_func(data_3d, window=window)
         assert result_3d.shape == (2, 20, 4, 4)
 
-        # 4D array: (2, 3, 4, 20) -> output (2, 3, 20, 4, 4)
-        data_4d = np.random.randn(2, 3, 4, 20)
+        # 4D array: (2, 3, 20, 4) -> output (2, 3, 20, 4, 4)
+        data_4d = np.random.randn(2, 3, 20, 4)
         result_4d = move_func(data_4d, window=window)
         assert result_4d.shape == (2, 3, 20, 4, 4)
 

@@ -328,7 +328,7 @@ def nancorrmatrix(a, out):
     """
     Compute correlation matrix treating NaN as missing values.
 
-    For 2D input, correlates variables (rows) across observations (columns).
+    For 2D input of shape (vars, obs), correlates variables across observations.
     Uses pairwise complete observations (like pandas.DataFrame.corr).
     """
     n_vars, n_obs = a.shape
@@ -395,7 +395,7 @@ def nancovmatrix(a, out):
     """
     Compute covariance matrix treating NaN as missing values.
 
-    For 2D input, computes covariance between variables (rows) across observations (columns).
+    For 2D input of shape (vars, obs), computes covariance between variables across observations.
     Uses pairwise complete observations (like pandas.DataFrame.cov).
     """
     n_vars, n_obs = a.shape
